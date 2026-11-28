@@ -145,6 +145,11 @@ transiciones de `.15s`-`.2s` en banner y marcador, y `transition:none` bajo
 - **Foco de teclado**: `outline:3px solid var(--wild)` con `offset 3px` en botones, inputs y cartas.
 - **Tabla de referencia**: `min-width:720px` con scroll horizontal; encabezado en `--bg`,
   celdas `10px 12px`, separador inferior `--line`.
+- **Franja institucional** (`.course`): primera banda de la página, separada por un borde inferior de
+  2 px en `--ink`. Tres pares etiqueta/valor (materia, actividad, autoría) con la etiqueta en
+  11 px/800 uppercase `--muted` y el valor en display `clamp(15px,1.6vw,19px)`/800 `--ink`;
+  los bloques siguientes se separan con `inset 1px 0 0 var(--line)`. Bajo 560 px se apila sin
+  separadores.
 - **Mapa gramatical** (`.grammap`): cuatro columnas separadas por hairlines; nombre de familia
   con punto de color y **texto en `--ink`** (a 13 px el color de familia no alcanza AA), lista de
   pronombres, y una barra de cobertura de 3 px por pareja encontrada en el color de la familia.

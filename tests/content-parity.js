@@ -38,6 +38,11 @@ assert.strictEqual((idx.match(/<th>/g) || []).length, 5, 'S1 needs 5 table heade
   assert(idx.includes(t) || js.includes(t), 'S1 UI string: ' + t);
 });
 
+// S1 · institutional data of the submission stays in the header, verbatim
+['Materia', 'NRC-1214-Inglés I', 'Actividad', 'MA Evaluación 3 y 4', 'Presentado por', 'Jeremias Pajaro']
+  .forEach(t => assert(idx.includes(t), 'S1 institutional data: ' + t));
+assert(/<header class="course"[\s\S]{0,400}NRC-1214/.test(idx), 'S1 institutional strip must lead the page');
+
 // S5 · reference material never hidden behind a toggle
 assert(!/<details|<summary|aria-expanded/.test(idx), 'S5 rules/examples/pairs must stay visible');
 assert(idx.includes('class="grammap"') && idx.includes('id="board"') && idx.includes('id="note"'),
