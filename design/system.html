@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema · game_Ingles</title>
+<style>
+  :root{
+    --bg:#eceff5; --surface:#ffffff; --ink:#1b2130; --muted:#5a6376; --line:#d5dae5;
+    --personal:#2f6fe4; --possessive:#d9780a; --object:#168a5e;
+    --ok:#168a5e; --bad:#c8362f; --wild:#7a3fd1;
+    --back1:#27304a; --back2:#34406a;
+    --shadow:0 2px 0 rgba(27,33,48,.10), 0 8px 18px rgba(27,33,48,.10);
+    --display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+    --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding:40px 48px 72px}
+  h1,h2{font-family:var(--display);margin:0;line-height:1.05;letter-spacing:-.02em}
+  h1{font-size:44px;font-weight:800}
+  h2{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-family:var(--body)}
+  p{margin:0}
+  .lead{color:var(--muted);max-width:78ch;margin-top:10px}
+  .band{margin-top:36px}
+  .grid{display:grid;gap:16px;margin-top:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  /* swatches */
+  .sw{display:flex;flex-direction:column;gap:6px}
+  .sw i{display:block;height:56px;border-radius:10px;border:1px solid var(--line)}
+  .sw b{font-size:13px;font-weight:700}
+  .sw code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+  /* type */
+  .ts{display:flex;flex-direction:column;gap:14px}
+  .ts .row{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .ts .row:last-child{border-bottom:0}
+  .ts .row span{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);min-width:150px}
+  .d1{font-family:var(--display);font-weight:800;font-size:56px;letter-spacing:-.02em;line-height:1}
+  .d2{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.1}
+  .d3{font-family:var(--display);font-weight:600;font-size:18px}
+  .micro{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  /* radius + shadow */
+  .swatchrow{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .rbox{width:112px;height:70px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted)}
+  /* components */
+  .faces{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+  .slot{width:160px;aspect-ratio:3/4;perspective:900px}
+  .gm-card{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;border:0;background:none;padding:0;cursor:pointer}
+  .gm-face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;box-shadow:var(--shadow);overflow:hidden}
+  .gm-back{background:repeating-linear-gradient(45deg,transparent 0 11px,rgba(255,255,255,.07) 11px 12px),linear-gradient(160deg,var(--back2),var(--back1));border:3px solid var(--surface);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-family:var(--display);font-weight:800;font-size:34px}
+  .gm-front{background:var(--surface);border:3px solid var(--line);border-top-width:10px;display:flex;flex-direction:column;padding:10px;gap:4px}
+  .gm-front.personal{border-color:var(--personal)}
+  .gm-front.possessive{border-color:var(--possessive)}
+  .gm-front.object{border-color:var(--object)}
+  .gm-front .ctx{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .gm-front .txt{flex:1;display:flex;align-items:center;font-size:15px}
+  .gm-blank{display:inline-block;min-width:34px;border-bottom:3px solid currentColor;text-align:center;margin:0 2px}
+  .gm-pron{align-items:center;justify-content:center;text-align:center;border-width:3px}
+  .gm-pron .big{font-family:var(--display);font-weight:800;font-size:44px;line-height:1}
+  .gm-pron .kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+  .personal-c{color:var(--personal)} .possessive-c{color:var(--possessive)} .object-c{color:var(--object)}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;font-size:13px;font-weight:700;border:2px solid currentColor;background:var(--surface)}
+  .chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff}
+  .chip.personal{background:var(--personal)} .chip.possessive{background:var(--possessive)} .chip.object{background:var(--object)}
+  .banner{min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;font-family:var(--display);font-weight:800;font-size:24px;padding:8px 14px;margin-top:10px}
+  .banner.idle{color:var(--muted);border:2px dashed var(--line)}
+  .banner.ok{background:var(--ok);color:#fff}
+  .banner.bad{background:var(--bad);color:#fff}
+  .banner.wild{background:var(--wild);color:#fff}
+  .controls{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+  .seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+  .seg button{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+  input[type=text]{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:150px}
+  .primary{font:inherit;font-weight:800;background:var(--ink);color:var(--surface);border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
+  :focus-visible{outline:3px solid var(--wild);outline-offset:3px}
+  table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+  .pn{font-weight:800}
+  .note{color:var(--muted);font-size:14px;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistema de diseño · game_Ingles</h1>
+  <p class="lead">Tokens y componentes sincronizados desde <code>style.css</code>. Sin fuentes externas en este tablero: los pesos y tamaños son los del proyecto, la familia tipográfica cae al stack del sistema.</p>
+</header>
+
+<section class="band">
+  <h2>Color · tema claro</h2>
+  <div class="grid g3" style="grid-template-columns:repeat(6,1fr)">
+    <div class="sw"><i style="background:#eceff5"></i><b>--bg</b><code>#eceff5</code></div>
+    <div class="sw"><i style="background:#ffffff"></i><b>--surface</b><code>#ffffff</code></div>
+    <div class="sw"><i style="background:#1b2130"></i><b>--ink</b><code>#1b2130</code></div>
+    <div class="sw"><i style="background:#5a6376"></i><b>--muted</b><code>#5a6376</code></div>
+    <div class="sw"><i style="background:#d5dae5"></i><b>--line</b><code>#d5dae5</code></div>
+    <div class="sw"><i style="background:#27304a"></i><b>--back1</b><code>#27304a</code></div>
+    <div class="sw"><i style="background:#2f6fe4"></i><b>--personal</b><code>#2f6fe4</code></div>
+    <div class="sw"><i style="background:#d9780a"></i><b>--possessive</b><code>#d9780a</code></div>
+    <div class="sw"><i style="background:#168a5e"></i><b>--object</b><code>#168a5e</code></div>
+    <div class="sw"><i style="background:#c8362f"></i><b>--bad</b><code>#c8362f</code></div>
+    <div class="sw"><i style="background:#7a3fd1"></i><b>--wild</b><code>#7a3fd1</code></div>
+    <div class="sw"><i style="background:#34406a"></i><b>--back2</b><code>#34406a</code></div>
+  </div>
+  <p class="note">Medición: <b>personal 4.65:1</b>, <b>object 4.35:1</b>, <b>possessive 3.16:1</b> sobre superficie blanca. En texto chico, possessive y object van solo como acento, no como color de palabra.</p>
+</section>
+
+<section class="band">
+  <h2>Color · tema oscuro</h2>
+  <div class="grid g3" style="grid-template-columns:repeat(6,1fr)">
+    <div class="sw"><i style="background:#12151d"></i><b>--bg</b><code>#12151d</code></div>
+    <div class="sw"><i style="background:#1d2230"></i><b>--surface</b><code>#1d2230</code></div>
+    <div class="sw"><i style="background:#eef1f8"></i><b>--ink</b><code>#eef1f8</code></div>
+    <div class="sw"><i style="background:#a2abc0"></i><b>--muted</b><code>#a2abc0</code></div>
+    <div class="sw"><i style="background:#323a50"></i><b>--line</b><code>#323a50</code></div>
+    <div class="sw"><i style="background:#b690ff"></i><b>--wild</b><code>#b690ff</code></div>
+    <div class="sw"><i style="background:#6b9bff"></i><b>--personal</b><code>#6b9bff</code></div>
+    <div class="sw"><i style="background:#f0a042"></i><b>--possessive</b><code>#f0a042</code></div>
+    <div class="sw"><i style="background:#3fc790"></i><b>--object</b><code>#3fc790</code></div>
+    <div class="sw"><i style="background:#ff7a72"></i><b>--bad</b><code>#ff7a72</code></div>
+    <div class="sw"><i style="background:#2c3556"></i><b>--back1</b><code>#2c3556</code></div>
+    <div class="sw"><i style="background:#3a4670"></i><b>--back2</b><code>#3a4670</code></div>
+  </div>
+  <p class="note">En oscuro las tres familias pasan AA de sobra: personal 5.86:1, possessive 7.41:1, object 7.39:1.</p>
+</section>
+
+<section class="band">
+  <h2>Tipografía</h2>
+  <div class="card ts">
+    <div class="row"><span>h1 · clamp(34,6vw,56)/800</span><div class="d1">Pronoun Match</div></div>
+    <div class="row"><span>h2 · clamp(22,3.4vw,30)/800</span><div class="d2">Game rules · Reglas del juego</div></div>
+    <div class="row"><span>h3 · 18/600</span><div class="d3">Grammar note</div></div>
+    <div class="row"><span>body · 16/1.5</span><div>Flip two cards. Match each sentence with the pronoun that fills its blank.</div></div>
+    <div class="row"><span>micro · 12/700/.1em</span><div class="micro">Personal · I, he, they</div></div>
+    <div class="row"><span>display · medidas</span><div class="micro" style="color:var(--ink);letter-spacing:0">--display: Bricolage Grotesque · --body: DM Sans</div></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Radio y sombra</h2>
+  <div class="swatchrow">
+    <div class="rbox" style="border-radius:99px">99px</div>
+    <div class="rbox" style="border-radius:14px">14px · panel</div>
+    <div class="rbox" style="border-radius:12px">12px · carta</div>
+    <div class="rbox" style="border-radius:10px">10px · control</div>
+    <div class="rbox" style="border-radius:12px;box-shadow:var(--shadow)">--shadow</div>
+  </div>
+  <p class="note">Sin escala de espaciado formal: el proyecto usa 4/6/8/10/12/14/16/18/28 px de forma ad hoc. Ancho de página 1040 px.</p>
+</section>
+
+<section class="band">
+  <h2>Componentes · carta</h2>
+  <div class="faces">
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face gm-back"><span>Aa</span></div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face gm-front possessive">
+          <span class="ctx">Home</span>
+          <span class="txt" style="color:var(--ink)">This is <span class="gm-blank" style="color:var(--possessive)">&nbsp;</span> backpack. I bought it yesterday.</span>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face gm-front gm-pron personal possessive-c">
+          <span class="big">my</span><span class="kind">Possessive</span>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face gm-front gm-pron personal object-c" style="border-color:var(--object)">
+          <span class="big">him</span><span class="kind">Object</span>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face" style="background:var(--wild);border:3px solid var(--wild);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff">
+          <span style="font-size:34px;line-height:1">+1</span>
+          <span style="font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05;text-align:center">Extra Turn</span>
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.9">Wildcard</span>
+        </div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="gm-card">
+        <div class="gm-face gm-back" style="opacity:.55"><span>Aa</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Dorso con trama diagonal; frente con barra de familia de 10 px (oraciones) o borde completo (pronombres); comodín en <code>--wild</code>; pareja ganada a 55 % de opacidad como registro.</p>
+</section>
+
+<section class="band">
+  <h2>Componentes · estado y controles</h2>
+  <div class="card">
+    <div class="pills">
+      <span class="tag personal">Personal · I, he, they</span>
+      <span class="tag possessive">Possessive · my, his, mine</span>
+      <span class="tag object">Object · him, her, us</span>
+      <span class="tag" style="color:var(--wild)">Wildcards</span>
+    </div>
+    <div class="pills">
+      <span class="chip personal">I</span><span class="chip possessive">my</span><span class="chip object">him</span>
+    </div>
+    <div class="banner idle">Your turn: flip two cards.</div>
+    <div class="banner ok">Match!</div>
+    <div class="banner bad">Try again!</div>
+    <div class="banner wild">Extra Turn!</div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Jugadores">
+        <button type="button" aria-pressed="false">1 player</button>
+        <button type="button" aria-pressed="true">2 players</button>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)">Player 1
+        <input type="text" value="Player 1" maxlength="14">
+      </label>
+      <button type="button" class="primary">New game</button>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Componentes · tabla de referencia</h2>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table>
+      <thead><tr><th>Situation</th><th>Sentence</th><th>Pronoun</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr><td>Home</td><td>This is <span class="gm-blank" style="color:var(--possessive)">my</span> backpack. I bought it yesterday.</td><td><span class="pn possessive-c">my</span></td><td>Possessive</td></tr>
+        <tr><td>Friends</td><td>Tom is my neighbor. I often help <span class="gm-blank" style="color:var(--object)">him</span> with homework.</td><td><span class="pn object-c">him</span></td><td>Object</td></tr>
+        <tr><td>School</td><td><span class="gm-blank" style="color:var(--personal)">I</span> am in the school library now.</td><td><span class="pn personal-c">I</span></td><td>Personal</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

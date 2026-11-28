@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronoun Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+
+<header class="head">
+  <div class="head-txt">
+    <h1>Pronoun Match</h1>
+    <p class="sub">Flip two cards. Match each sentence with the pronoun that fills its blank. Click a card to turn it over.</p>
+  </div>
+  <section class="setup" aria-label="Game setup">
+    <div class="field">
+      <span class="lab" id="lab-players">Players</span>
+      <div class="seg" role="group" aria-labelledby="lab-players">
+        <button type="button" id="p1btn" aria-pressed="false">1 player</button>
+        <button type="button" id="p2btn" aria-pressed="true">2 players</button>
+      </div>
+    </div>
+    <div class="field"><label for="n0">Player 1</label><input type="text" id="n0" value="Player 1" maxlength="14"></div>
+    <div class="field" id="n1wrap"><label for="n1">Player 2</label><input type="text" id="n1" value="Player 2" maxlength="14"></div>
+    <button type="button" class="primary" id="newgame">New game</button>
+  </section>
+</header>
+
+<section class="grammap" aria-label="Card colours">
+  <div class="col personal">
+    <p class="fam"><i aria-hidden="true"></i>Personal</p>
+    <p class="words">I, he, they</p>
+    <div class="dots" id="dots-personal" aria-hidden="true"></div>
+  </div>
+  <div class="col possessive">
+    <p class="fam"><i aria-hidden="true"></i>Possessive</p>
+    <p class="words">my, his, mine, ours</p>
+    <div class="dots" id="dots-possessive" aria-hidden="true"></div>
+  </div>
+  <div class="col object">
+    <p class="fam"><i aria-hidden="true"></i>Object</p>
+    <p class="words">him, her, us</p>
+    <div class="dots" id="dots-object" aria-hidden="true"></div>
+  </div>
+  <div class="col wild">
+    <p class="fam"><i aria-hidden="true"></i>Wildcards</p>
+    <p class="wild-txt">Extra Turn, Lose a Pair</p>
+    <div class="dots" id="dots-wild" aria-hidden="true"></div>
+  </div>
+</section>
+
+<div class="banner info" id="banner" role="status" aria-live="polite">
+  <span class="msg">Your turn: flip two cards.</span><span class="count" id="count">0/10</span>
+</div>
+
+<section class="lanes" id="board" aria-label="Game"></section>
+
+<section class="lower">
+  <div class="score" id="score"></div>
+  <div class="panel note">
+    <h2 class="note-h">Grammar note</h2>
+    <div id="note">
+      <p class="idle">Make a match to see why the pronoun fits. / Haz una pareja para ver por qué encaja el pronombre.</p>
+    </div>
+    <div class="over" id="over" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="rules-h">
+  <h2 id="rules-h">Game rules · Reglas del juego</h2>
+  <div class="two">
+    <div class="panel">
+      <div class="lang">English</div>
+      <ol>
+        <li>There are 22 cards face down: 10 sentences, 10 pronouns and 2 wildcards.</li>
+        <li>On your turn, flip two cards.</li>
+        <li>If the pronoun fits the blank in the sentence, it is a match: you keep the pair.</li>
+        <li>If not, both cards flip back and the turn passes to the next player.</li>
+        <li><b>Extra Turn</b>: the player flips again.</li>
+        <li><b>Lose a Pair</b>: the player returns one of their pairs to the table, face down.</li>
+        <li>Wildcards are used up once flipped. The winner has the most pairs when all 10 pairs are taken.</li>
+      </ol>
+    </div>
+    <div class="panel" lang="es">
+      <div class="lang">Español</div>
+      <ol>
+        <li>Hay 22 cartas boca abajo: 10 oraciones, 10 pronombres y 2 comodines.</li>
+        <li>En tu turno, voltea dos cartas.</li>
+        <li>Si el pronombre completa el espacio de la oración, es una pareja: te la quedas.</li>
+        <li>Si no, las dos cartas se voltean de nuevo y el turno pasa al siguiente jugador.</li>
+        <li><b>Extra Turn</b> (turno extra): el jugador voltea otra vez.</li>
+        <li><b>Lose a Pair</b> (pierde una pareja): el jugador devuelve una de sus parejas a la mesa, boca abajo.</li>
+        <li>Los comodines se gastan al voltearlos. Gana quien tenga más parejas cuando se hayan tomado las 10.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="ex-h">
+  <h2 id="ex-h">Examples with explanation · Ejemplos con explicación</h2>
+  <div class="ex">
+    <div class="item possessive"><b>“This is her bag.”</b> The pronoun <b>her</b> indicates possession (it goes before the noun “bag”). <em>/ El pronombre her indica posesión.</em></div>
+    <div class="item object"><b>“I like him.”</b> The pronoun <b>him</b> is an object pronoun: it receives the action of “like”. <em>/ him es un pronombre de objeto.</em></div>
+    <div class="item possessive"><b>“That is mine.”</b> The pronoun <b>mine</b> replaces the object and shows possession. <em>/ mine reemplaza al objeto y muestra posesión.</em></div>
+    <div class="item personal"><b>“She studies English every day.”</b> The pronoun <b>she</b> is a personal (subject) pronoun: it does the action. <em>/ she es un pronombre personal sujeto.</em></div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="pairs-h">
+  <h2 id="pairs-h">All 10 pairs · Las 10 parejas</h2>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>Situation</th><th>Sentence</th><th>Pronoun</th><th>Type</th><th>Why it fits</th></tr></thead>
+      <tbody id="pairs"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

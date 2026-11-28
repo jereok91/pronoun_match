@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronoun Match · 03 Situation lanes</title>
+<!--
+  DIRECCIÓN 03 · SITUATION LANES  (UX/UI únicamente: contenido verbatim del proyecto)
+  Estrategia: el tablero deja de ser un cuadro único de 22 naipes y se parte en tres carriles
+  por situación (School / Home / Friends). Cada carril es un expediente: si la oración dice
+  School, su pronombre vive en el mismo carril, así que la memoria espacial se vuelve también
+  memoria de contexto. La leyenda se convierte en un mapa gramatical de 3 columnas con los
+  pronombres en juego, y cada pareja acertada queda anotada dentro de su carril.
+  Tradeoff: carriles de altura despareja (Home tiene 4 parejas, School y Friends 3) y menos
+  azar "de casino" que un tablero único; a cambio enseña contexto + gramática a la vez.
+  Fuentes: stack del sistema (grotesca geométrica). En producción mapea a 'Bricolage Grotesque'
+  + 'DM Sans' según design/system.md.
+-->
+<style>
+  :root{
+    --bg:#eceff5; --surface:#ffffff; --ink:#1b2130; --muted:#5a6376; --line:#d5dae5;
+    --personal:#2f6fe4; --possessive:#d9780a; --object:#168a5e; --ok:#168a5e; --bad:#c8362f; --wild:#7a3fd1;
+    --back1:#27304a; --back2:#34406a;
+    --shadow:0 2px 0 rgba(27,33,48,.10),0 8px 18px rgba(27,33,48,.10);
+    --display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+  .page{max-width:1400px;margin:0 auto;padding:32px 32px 72px}
+
+  /* ---------- header ---------- */
+  .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:36px;align-items:start}
+  h1{font-family:var(--display);font-size:clamp(32px,4vw,50px);font-weight:800;letter-spacing:-.04em;line-height:.92;margin:0}
+  .sub{color:var(--muted);font-size:14px;max-width:58ch;margin:10px 0 0}
+  .ctrls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+  .lab{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+  .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+  .seg button{font:inherit;font-size:12px;font-weight:700;border:0;background:transparent;color:var(--ink);padding:6px 13px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+  .fld{display:flex;flex-direction:column;gap:3px}
+  .fld label{font-size:11px;font-weight:700;color:var(--muted)}
+  input[type=text]{font:inherit;font-size:12.5px;padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;
+                   background:var(--surface);color:var(--ink);width:120px}
+  .primary{font:inherit;font-size:12.5px;font-weight:800;background:var(--ink);color:var(--surface);border:0;
+           border-radius:999px;padding:9px 18px;cursor:pointer}
+  :focus-visible{outline:3px solid var(--wild);outline-offset:3px}
+
+  /* ---------- grammar map (legend as content) ---------- */
+  .map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1fr;gap:0;margin-top:26px;
+       border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line)}
+  .map .col{padding:14px 18px 16px 0;border-right:1px solid var(--line)}
+  .map .col:last-child{border-right:0;padding-right:0}
+  .map .fam{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:-.01em;text-transform:uppercase;
+            display:flex;align-items:center;gap:7px;margin:0 0 4px}
+  .map .fam i{width:9px;height:9px;border-radius:50%;display:block}
+  .map .fam.personal{color:var(--personal)} .map .fam.possessive{color:var(--possessive)} .map .fam.object{color:var(--object)}
+  .map .fam.personal i{background:var(--personal)} .map .fam.possessive i{background:var(--possessive)} .map .fam.object i{background:var(--object)}
+  .map .words{font-size:13.5px;color:var(--ink);font-weight:600;letter-spacing:.01em}
+  .map .dots{display:flex;gap:4px;margin-top:7px}
+  .map .dots i{width:16px;height:3px;background:var(--line);display:block;border-radius:2px}
+  .map .dots i.on{background:var(--ink)}
+  .map .col.wild .fam{color:var(--wild)} .map .col.wild .fam i{background:var(--wild)}
+  .map .wild-txt{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- turn strip ---------- */
+  .turn{display:flex;align-items:center;gap:14px;margin-top:22px;min-height:38px}
+  .turn .msg{font-family:var(--display);font-size:clamp(17px,2vw,22px);font-weight:800;letter-spacing:-.02em;margin:0}
+  .turn .msg small{display:block;font-family:var(--body);font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--muted)}
+  .turn[data-state="ok"] .msg{color:var(--ok)}
+  .turn[data-state="bad"] .msg{color:var(--bad)}
+  .turn[data-state="wild"] .msg{color:var(--wild)}
+  .turn .total{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+
+  /* ---------- lanes ---------- */
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:8px;align-items:start}
+  .lane{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+  .lane-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .lane-h h2{font-family:var(--display);font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .lane-h .bar{flex:1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+  .lane-h .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s ease}
+  .lane-h .n{font-family:var(--mono);font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+  .slot{aspect-ratio:3/4;position:relative}
+  .card{all:unset;box-sizing:border-box;display:block;position:absolute;inset:0;cursor:pointer;
+        perspective:700px}
+  .inner{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1);border-radius:10px}
+  .card.up .inner{transform:rotateY(180deg)}
+  .side{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+        box-shadow:0 1px 0 rgba(27,33,48,.08)}
+  .back{background:linear-gradient(165deg,var(--back2),var(--back1));display:flex;align-items:center;justify-content:center;
+        border:2px solid var(--surface)}
+  .back span{font-family:var(--display);font-weight:800;font-size:26px;color:rgba(255,255,255,.8);letter-spacing:-.03em}
+  .obv{transform:rotateY(180deg);background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column;padding:7px 8px;gap:2px}
+  .obv.personal{border-top:5px solid var(--personal)} .obv.possessive{border-top:5px solid var(--possessive)} .obv.object{border-top:5px solid var(--object)}
+  .obv .ctx{font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+  .obv .txt{flex:1;display:flex;align-items:center;font-size:11.5px;line-height:1.28;text-wrap:pretty}
+  .blank{display:inline-block;min-width:22px;border-bottom:2px solid currentColor;text-align:center;font-weight:800;margin:0 1px}
+  .obv.sent.personal .blank{color:var(--personal)} .obv.sent.possessive .blank{color:var(--possessive)} .obv.sent.object .blank{color:var(--object)}
+  .obv.pro{align-items:center;justify-content:center;text-align:center;gap:1px}
+  .obv.pro .big{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.02em}
+  .obv.pro .kind{font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .obv.wildf{background:var(--wild);border-color:var(--wild);color:#fff;align-items:center;justify-content:center;text-align:center;gap:2px}
+  .obv.wildf .star{font-family:var(--display);font-size:20px;line-height:1}
+  .obv.wildf .big{font-family:var(--display);font-weight:800;font-size:11.5px;line-height:1.15}
+  .obv.wildf .kind{font-family:var(--mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+  .card.held{cursor:default}
+  .card.held .side{opacity:.55}
+  .card.held.p0 .obv{box-shadow:inset 0 -4px 0 var(--ink)}
+  .card.held.p1 .obv{box-shadow:inset 0 -4px 0 var(--wild)}
+  .slot.gone .card{visibility:hidden}
+  .slot.gone::after{content:"";position:absolute;inset:0;border:1.5px dashed var(--line);border-radius:10px}
+
+  /* annotations inside each lane */
+  .found{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+  .found li{font-size:11.5px;line-height:1.35;color:var(--muted);border-left:2px solid var(--line);padding-left:8px}
+  .found li.fresh{color:var(--ink)}
+  .found li b{font-weight:800;color:var(--ink)}
+  .found li.personal{border-left-color:var(--personal)} .found li.possessive{border-left-color:var(--possessive)} .found li.object{border-left-color:var(--object)}
+  .found li .who{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+  /* ---------- players + note ---------- */
+  .lower{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+  .players{display:flex;flex-direction:column;gap:8px}
+  .pl{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;box-shadow:var(--shadow)}
+  .pl.turn{border-color:var(--ink)}
+  .pl .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pl .who{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl .n{font-family:var(--display);font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .pl .flag{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+  .pl .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:16px}
+  .pl .chip{font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;color:#fff}
+  .pl .chip.personal{background:var(--personal)} .pl .chip.possessive{background:var(--possessive)} .pl .chip.object{background:var(--object)}
+
+  .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow);min-height:150px}
+  .note .tag{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);margin:0 0 8px}
+  .note .sent{font-family:var(--display);font-size:clamp(18px,2vw,24px);font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:0 0 8px}
+  .note .sent b{border-bottom:3px solid currentColor}
+  .note .sent b.personal{color:var(--personal)} .note .sent b.possessive{color:var(--possessive)} .note .sent b.object{color:var(--object)}
+  .note p.en{margin:0;font-size:13.5px;max-width:80ch}
+  .note p.es{margin:4px 0 0;font-size:12.5px;color:var(--muted);max-width:80ch}
+  .note p.idle{margin:0;font-size:13.5px;color:var(--muted)}
+  .over{margin-top:14px;border-top:2px solid var(--ok);padding-top:12px}
+  .over h2{font-family:var(--display);font-size:19px;font-weight:800;margin:0;color:var(--ok)}
+  .over p{font-size:13px;color:var(--muted);margin:2px 0 10px}
+  .over[hidden]{display:none}
+
+  /* ---------- reference ---------- */
+  .sec{margin-top:48px}
+  h2.sh{font-family:var(--display);font-size:clamp(20px,2.3vw,26px);font-weight:800;letter-spacing:-.02em;margin:0 0 14px;
+        padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+  .cols .lang{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+  .cols ol{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+  .cols ol b{font-weight:800}
+  .ex{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ex .item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px}
+  .ex .item b.q{display:block;font-family:var(--display);font-size:16px;font-weight:800;margin-bottom:3px;letter-spacing:-.01em}
+  .ex .item em{font-style:italic;color:var(--muted)}
+  .ex .item.personal{border-left:4px solid var(--personal)} .ex .item.possessive{border-left:4px solid var(--possessive)} .ex .item.object{border-left:4px solid var(--object)}
+  .ex .item.personal b{color:var(--personal)} .ex .item.possessive b{color:var(--possessive)} .ex .item.object b{color:var(--object)}
+  .tblwrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+  th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:400;
+     text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+  td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.sit{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+  td .pn{font-family:var(--display);font-weight:800;font-size:15px}
+  td .pn.personal{color:var(--personal)} td .pn.possessive{color:var(--possessive)} td .pn.object{color:var(--object)}
+  td .ty{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+  td .why2{color:var(--muted);font-size:12.5px} td .why2 em{font-style:italic}
+
+  @media (max-width:1180px){
+    .lanes{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .lower{grid-template-columns:1fr}
+    .map{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .map .col{border-right:0;padding-right:0}
+    .map .col.wild{grid-column:1/-1}
+  }
+  @media (max-width:820px){
+    .hd{grid-template-columns:1fr}
+    .ctrls{justify-content:flex-start}
+    .lanes{grid-template-columns:1fr}
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .cols{grid-template-columns:1fr;gap:22px}
+    .ex{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .page{padding:20px 14px 56px}
+    .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .obv .txt{font-size:10.5px}
+    .obv.pro .big{font-size:22px}
+    .map{grid-template-columns:1fr 1fr;gap:0 14px}
+    .map .col{padding:10px 0}
+    .map .fam{font-size:11px}
+    .map .words{font-size:12px}
+    .lanes{gap:12px}
+    .lane{padding:11px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .inner,.lane-h .bar i{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="hd">
+    <div>
+      <h1>Pronoun Match</h1>
+      <p class="sub">Flip two cards. Match each sentence with the pronoun that fills its blank. Click a card to turn it over.</p>
+    </div>
+    <div class="ctrls">
+      <div class="fld">
+        <span class="lab" id="lab-players">Players</span>
+        <div class="seg" role="group" aria-labelledby="lab-players">
+          <button type="button" id="p1btn" aria-pressed="false">1 player</button>
+          <button type="button" id="p2btn" aria-pressed="true">2 players</button>
+        </div>
+      </div>
+      <div class="fld"><label for="n0">Player 1</label><input type="text" id="n0" value="Player 1" maxlength="14"></div>
+      <div class="fld" id="n1wrap"><label for="n1">Player 2</label><input type="text" id="n1" value="Player 2" maxlength="14"></div>
+      <button type="button" class="primary" id="newgame">New game</button>
+    </div>
+  </header>
+
+  <section class="map" aria-label="Card colours">
+    <div class="col">
+      <p class="fam personal"><i aria-hidden="true"></i>Personal</p>
+      <p class="words">I, he, they</p>
+      <div class="dots" id="dots-personal" aria-hidden="true"></div>
+    </div>
+    <div class="col">
+      <p class="fam possessive"><i aria-hidden="true"></i>Possessive</p>
+      <p class="words">my, his, mine, ours</p>
+      <div class="dots" id="dots-possessive" aria-hidden="true"></div>
+    </div>
+    <div class="col">
+      <p class="fam object"><i aria-hidden="true"></i>Object</p>
+      <p class="words">him, her, us</p>
+      <div class="dots" id="dots-object" aria-hidden="true"></div>
+    </div>
+    <div class="col wild">
+      <p class="fam"><i aria-hidden="true"></i>Wildcards</p>
+      <p class="wild-txt">Extra Turn, Lose a Pair</p>
+      <div class="dots" id="dots-wild" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <div class="turn" id="turn" data-state="idle" role="status" aria-live="polite">
+    <p class="msg" id="msg">Your turn: flip two cards.</p>
+    <span class="total" id="total">0/10</span>
+  </div>
+
+  <section class="lanes" id="lanes" aria-label="Game"></section>
+
+  <div class="lower">
+    <div class="players" id="players" aria-label="Players"></div>
+    <section class="note" aria-label="Grammar note">
+      <p class="tag">Grammar note</p>
+      <div id="note">
+        <p class="idle">Make a match to see why the pronoun fits. / Haz una pareja para ver por qué encaja el pronombre.</p>
+      </div>
+      <div class="over" id="over" role="status" aria-live="polite" hidden></div>
+    </section>
+  </div>
+
+  <section class="sec" aria-labelledby="rules-h">
+    <h2 class="sh" id="rules-h">Game rules · Reglas del juego</h2>
+    <div class="cols">
+      <div>
+        <p class="lang">English</p>
+        <ol>
+          <li>There are 22 cards face down: 10 sentences, 10 pronouns and 2 wildcards.</li>
+          <li>On your turn, flip two cards.</li>
+          <li>If the pronoun fits the blank in the sentence, it is a match: you keep the pair.</li>
+          <li>If not, both cards flip back and the turn passes to the next player.</li>
+          <li><b>Extra Turn</b>: the player flips again.</li>
+          <li><b>Lose a Pair</b>: the player returns one of their pairs to the table, face down.</li>
+          <li>Wildcards are used up once flipped. The winner has the most pairs when all 10 pairs are taken.</li>
+        </ol>
+      </div>
+      <div lang="es">
+        <p class="lang">Español</p>
+        <ol>
+          <li>Hay 22 cartas boca abajo: 10 oraciones, 10 pronombres y 2 comodines.</li>
+          <li>En tu turno, voltea dos cartas.</li>
+          <li>Si el pronombre completa el espacio de la oración, es una pareja: te la quedas.</li>
+          <li>Si no, las dos cartas se voltean de nuevo y el turno pasa al siguiente jugador.</li>
+          <li><b>Extra Turn</b> (turno extra): el jugador voltea otra vez.</li>
+          <li><b>Lose a Pair</b> (pierde una pareja): el jugador devuelve una de sus parejas a la mesa, boca abajo.</li>
+          <li>Los comodines se gastan al voltearlos. Gana quien tenga más parejas cuando se hayan tomado las 10.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="ex-h">
+    <h2 class="sh" id="ex-h">Examples with explanation · Ejemplos con explicación</h2>
+    <div class="ex">
+      <div class="item possessive"><b class="q">“This is her bag.”</b> The pronoun <b>her</b> indicates possession (it goes before the noun “bag”). <em>/ El pronombre her indica posesión.</em></div>
+      <div class="item object"><b class="q">“I like him.”</b> The pronoun <b>him</b> is an object pronoun: it receives the action of “like”. <em>/ him es un pronombre de objeto.</em></div>
+      <div class="item possessive"><b class="q">“That is mine.”</b> The pronoun <b>mine</b> replaces the object and shows possession. <em>/ mine reemplaza al objeto y muestra posesión.</em></div>
+      <div class="item personal"><b class="q">“She studies English every day.”</b> The pronoun <b>she</b> is a personal (subject) pronoun: it does the action. <em>/ she es un pronombre personal sujeto.</em></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="pairs-h">
+    <h2 class="sh" id="pairs-h">All 10 pairs · Las 10 parejas</h2>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Situation</th><th>Sentence</th><th>Pronoun</th><th>Type</th><th>Why it fits</th></tr></thead>
+        <tbody id="pairs"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  var PAIRS = [
+    {id:0,ctx:'School',  s:'___ am in the school library now.',                    a:'I',    type:'personal',
+     en:'I is a personal (subject) pronoun. It is the person who does the action and it goes with “am”.',
+     es:'I es un pronombre personal sujeto: quien hace la acción. Va con “am”.'},
+    {id:1,ctx:'School',  s:'Luis is my classmate. ___ sits next to me.',            a:'he',   type:'personal',
+     en:'He replaces “Luis” as the subject of “sits”. We use he for a man or boy.',
+     es:'He reemplaza a “Luis” como sujeto de “sits”. Se usa he para un hombre o niño.'},
+    {id:2,ctx:'Home',    s:'My parents work in a bank. ___ come home at six.',      a:'they', type:'personal',
+     en:'They replaces “my parents” (plural subject). The verb “come” has no -s.',
+     es:'They reemplaza a “my parents” (sujeto plural). El verbo “come” no lleva -s.'},
+    {id:3,ctx:'Home',    s:'This is ___ backpack. I bought it yesterday.',          a:'my',   type:'possessive',
+     en:'My is a possessive adjective: it goes before a noun (“backpack”) and shows it belongs to me.',
+     es:'My es un adjetivo posesivo: va antes de un sustantivo (“backpack”) y muestra que es mío.'},
+    {id:4,ctx:'Friends', s:'Pedro lost ___ keys at the park.',                      a:'his',  type:'possessive',
+     en:'His shows the keys belong to Pedro. It goes before the noun “keys”.',
+     es:'His indica que las llaves son de Pedro. Va antes del sustantivo “keys”.'},
+    {id:5,ctx:'Friends', s:'I bought this pencil, so it is ___.',                   a:'mine', type:'possessive',
+     en:'Mine is a possessive pronoun. It replaces “my pencil”, so no noun comes after it.',
+     es:'Mine es un pronombre posesivo. Reemplaza a “my pencil”, por eso no lleva sustantivo después.'},
+    {id:6,ctx:'Home',    s:'My brother and I painted this room. It is ___.',        a:'ours', type:'possessive',
+     en:'Ours replaces “our room” and shows it belongs to my brother and me.',
+     es:'Ours reemplaza a “our room” y muestra que es de mi hermano y mío.'},
+    {id:7,ctx:'Friends', s:'Tom is my neighbor. I often help ___ with homework.',   a:'him',  type:'object',
+     en:'Him is an object pronoun: it receives the action of “help”. It refers to Tom.',
+     es:'Him es un pronombre de objeto: recibe la acción de “help”. Se refiere a Tom.'},
+    {id:8,ctx:'School',  s:'Ms. Lopez is a great teacher. We thank ___ every day.', a:'her',  type:'object',
+     en:'Her is an object pronoun for a woman. It receives the action of “thank”.',
+     es:'Her es un pronombre de objeto para una mujer. Recibe la acción de “thank”.'},
+    {id:9,ctx:'Home',    s:'My sister and I are late. Dad drives ___ to school.',   a:'us',   type:'object',
+     en:'Us is an object pronoun: it replaces “my sister and I” after the verb “drives”.',
+     es:'Us es un pronombre de objeto: reemplaza a “my sister and I” después del verbo “drives”.'}
+  ];
+  var KIND={personal:'Personal',possessive:'Possessive',object:'Object'};
+  var LANES=['School','Home','Friends'];
+
+  var lanesEl=document.getElementById('lanes'), msgEl=document.getElementById('msg'),
+      turnEl=document.getElementById('turn'), totalEl=document.getElementById('total'),
+      playersEl=document.getElementById('players'), noteEl=document.getElementById('note'),
+      overEl=document.getElementById('over'),
+      p1btn=document.getElementById('p1btn'), p2btn=document.getElementById('p2btn'),
+      n1wrap=document.getElementById('n1wrap'), nplayers=2;
+
+  var lanes, players, cur, flipped, lock, turns, over, timers=[];
+
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function later(fn,ms){var t=setTimeout(fn,ms);timers.push(t);}
+  function say(html,state){turnEl.dataset.state=state||'info';msgEl.innerHTML=html;}
+
+  function sentenceHTML(p,filled){
+    var blank='<span class="blank">'+(filled?esc(p.a):'&nbsp;')+'</span>';
+    return esc(p.s).replace('___','\u0000').split('\u0000').join(blank);
+  }
+  function laneOf(ctx){return LANES.indexOf(ctx);}
+
+  function buildDeck(){
+    var byLane=[[],[],[]];
+    PAIRS.forEach(function(p){
+      var L=laneOf(p.ctx);
+      byLane[L].push({kind:'sentence',pair:p.id,lane:L,hero:false});
+      byLane[L].push({kind:'pronoun',pair:p.id,lane:L,hero:false});
+    });
+    byLane[0].push({kind:'wild',wild:'extra',lane:0,hero:false});
+    byLane[2].push({kind:'wild',wild:'lose',lane:2,hero:false});
+    byLane.forEach(function(arr){
+      shuffle(arr).forEach(function(c){c.up=false;c.held=false;c.gone=false;c.owner=-1;});
+    });
+    return byLane;
+  }
+
+  function faceHTML(c){
+    if(c.kind==='wild'){
+      var extra=c.wild==='extra';
+      return '<div class="side obv wildf"><span class="star" aria-hidden="true">'+(extra?'+1':'−1')+'</span>'+
+             '<span class="big">'+(extra?'Extra Turn':'Lose a Pair')+'</span><span class="kind">Wildcard</span></div>';
+    }
+    var p=PAIRS[c.pair];
+    if(c.kind==='sentence'){
+      return '<div class="side obv sent '+p.type+'"><span class="ctx">'+p.ctx+'</span>'+
+             '<span class="txt"><span>'+sentenceHTML(p,false)+'</span></span></div>';
+    }
+    return '<div class="side obv pro '+p.type+'"><span class="big">'+esc(p.a)+'</span><span class="kind">'+KIND[p.type]+'</span></div>';
+  }
+  function label(c,i){
+    if(c.gone) return 'Card '+(i+1)+', used wildcard';
+    if(!c.up) return 'Card '+(i+1)+', face down';
+    if(c.kind==='wild') return 'Wildcard: '+(c.wild==='extra'?'Extra Turn':'Lose a Pair');
+    var p=PAIRS[c.pair];
+    return c.kind==='sentence' ? 'Sentence: '+p.s.replace('___','blank') : 'Pronoun: '+p.a+', '+KIND[p.type];
+  }
+
+  function build(){
+    lanesEl.innerHTML='';
+    lanes=LANES.map(function(ctx,L){
+      var sec=document.createElement('section');
+      sec.className='lane';
+      sec.innerHTML='<div class="lane-h"><h2>'+ctx+'</h2>'+
+                    '<div class="bar" aria-hidden="true"><i></i></div>'+
+                    '<span class="n">0/'+lanes_pairCount(L)+'</span></div>'+
+                    '<div class="grid"></div><ul class="found"></ul>';
+      lanesEl.appendChild(sec);
+      var grid=sec.querySelector('.grid');
+      var els=lanes_cards(L).map(function(c,i){
+        var slot=document.createElement('div'); slot.className='slot';
+        var b=document.createElement('button'); b.type='button'; b.className='card';
+        b.innerHTML='<span class="inner"><div class="side back" aria-hidden="true"><span>Aa</span></div>'+
+                    faceHTML(c)+'</span>';
+        b.addEventListener('click',function(){flip(L,i);});
+        slot.appendChild(b); grid.appendChild(slot);
+        return {slot:slot,btn:b};
+      });
+      return {el:sec,grid:grid,els:els,ctx:ctx};
+    });
+    paint();
+  }
+  function lanes_pairCount(L){return PAIRS.filter(function(p){return p.ctx===LANES[L];}).length;}
+  function lanes_cards(L){return lanesData[L];}
+
+  var lanesData;
+
+  function paint(){
+    lanesData.forEach(function(cards,L){
+      cards.forEach(function(c,i){
+        var e=lanes[L].els[i];
+        e.btn.classList.toggle('up',c.up);
+        e.btn.classList.toggle('held',c.held);
+        e.btn.classList.toggle('p0',c.held&&c.owner===0);
+        e.btn.classList.toggle('p1',c.held&&c.owner===1);
+        e.slot.classList.toggle('gone',c.gone);
+        e.btn.disabled=c.gone||c.held;
+        e.btn.setAttribute('aria-label',label(c,i));
+        if(c.held&&c.kind==='sentence'){
+          var f=e.btn.querySelector('.obv .txt > span'); if(f) f.innerHTML=sentenceHTML(PAIRS[c.pair],true);
+        }
+        if(!c.held&&c.kind==='sentence'&&!c.up){
+          var g=e.btn.querySelector('.obv .txt > span'); if(g) g.innerHTML=sentenceHTML(PAIRS[c.pair],false);
+        }
+      });
+      var owned=ownedIds();
+      var here=PAIRS.filter(function(p){return p.ctx===lanes[L].ctx;});
+      var got=here.filter(function(p){return owned.indexOf(p.id)>=0;}).length;
+      lanes[L].el.querySelector('.lane-h .bar i').style.width=(got/here.length*100)+'%';
+      lanes[L].el.querySelector('.lane-h .n').textContent=got+'/'+here.length;
+    });
+    renderPlayers(); renderDots();
+  }
+
+  function ownedIds(){
+    var out=[]; players.forEach(function(pl){pl.pairs.forEach(function(id){out.push(id);});}); return out;
+  }
+  function ownerOf(id){
+    for(var i=0;i<players.length;i++){ if(players[i].pairs.indexOf(id)>=0) return i; }
+    return -1;
+  }
+
+  function renderDots(){
+    var owned=ownedIds();
+    ['personal','possessive','object'].forEach(function(f){
+      var ids=PAIRS.filter(function(p){return p.type===f;});
+      document.getElementById('dots-'+f).innerHTML=ids.map(function(p){
+        return '<i class="'+(owned.indexOf(p.id)>=0?'on':'')+'"></i>';
+      }).join('');
+    });
+    var usedWild=0;
+    lanesData.forEach(function(cards){cards.forEach(function(c){if(c.kind==='wild'&&c.gone)usedWild++;});});
+    document.getElementById('dots-wild').innerHTML=
+      '<i class="'+(usedWild>0?'on':'')+'"></i><i class="'+(usedWild>1?'on':'')+'"></i>';
+    totalEl.textContent=owned.length+'/10';
+  }
+
+  function renderPlayers(){
+    playersEl.innerHTML=players.map(function(pl,i){
+      var chips=pl.pairs.map(function(id){return '<span class="chip '+PAIRS[id].type+'">'+esc(PAIRS[id].a)+'</span>';}).join('');
+      var turn=!over&&i===cur;
+      return '<div class="pl'+(turn?' turn':'')+'"><div class="row"><span class="who">'+esc(pl.name)+'</span>'+
+             '<span class="n" aria-label="'+pl.pairs.length+' pairs">'+pl.pairs.length+'</span></div>'+
+             '<div class="flag">'+(turn?'Your turn · Tu turno':(over?'Finished':'Waiting'))+'</div>'+
+             '<div class="chips">'+chips+'</div></div>';
+    }).join('');
+  }
+
+  function addFound(id,L,who){
+    var p=PAIRS[id];
+    var ul=lanes[L].el.querySelector('.found');
+    Array.prototype.forEach.call(ul.children,function(li){li.classList.remove('fresh');});
+    var li=document.createElement('li');
+    li.className=p.type+' fresh';
+    li.innerHTML='<b>'+esc(p.a)+'</b> · '+sentenceHTML(p,true)+' <span class="who">'+esc(who)+'</span>';
+    ul.insertBefore(li,ul.firstChild);
+  }
+
+  function setNote(id){
+    var p=PAIRS[id];
+    var parts=esc(p.s).replace('___','\u0000').split('\u0000');
+    noteEl.innerHTML='<p class="sent">'+parts[0]+'<b class="'+p.type+'">'+esc(p.a)+'</b>'+parts[1]+'</p>'+
+                     '<p class="en">'+esc(p.en)+'</p><p class="es">'+esc(p.es)+'</p>';
+  }
+
+  function heldCount(){
+    var n=0;
+    lanesData.forEach(function(cards){cards.forEach(function(c){if(c.held&&c.kind==='pronoun')n++;});});
+    return n;
+  }
+
+  function endTurn(){
+    if(heldCount()===PAIRS.length){finish();return;}
+    if(players.length>1) cur=(cur+1)%players.length;
+    turns++; paint();
+    say(esc(players[cur].name)+': flip two cards.','info');
+  }
+
+  function finish(){
+    over=true; paint();
+    var html;
+    if(players.length===1){
+      html='<h2>All 10 pairs found!</h2><p>You finished in '+turns+' turns. ¡Terminaste en '+turns+' turnos!</p>';
+    } else {
+      var a=players[0].pairs.length,b=players[1].pairs.length;
+      if(a===b) html='<h2>It is a tie!</h2><p>'+a+' pairs each. ¡Empate!</p>';
+      else{var w=a>b?players[0]:players[1];html='<h2>'+esc(w.name)+' wins!</h2><p>'+Math.max(a,b)+' pairs to '+Math.min(a,b)+'. ¡Ganó '+esc(w.name)+'!</p>';}
+    }
+    overEl.innerHTML=html+'<button type="button" class="primary" id="again">Play again</button>';
+    overEl.hidden=false;
+    document.getElementById('again').addEventListener('click',newGame);
+    say('Game over · Fin del juego','info');
+  }
+
+  function flip(L,i){
+    if(lock||over) return;
+    var c=lanesData[L][i];
+    if(c.up||c.gone||c.held) return;
+    c.up=true; paint();
+    if(c.kind==='wild'){ lock=true; later(function(){resolveWild(L,i);},900); return; }
+    flipped.push({L:L,i:i});
+    if(flipped.length===2){
+      lock=true;
+      var a=lanesData[flipped[0].L][flipped[0].i], b=lanesData[flipped[1].L][flipped[1].i];
+      if(a.pair===b.pair){
+        say('Match!','ok');
+        later(function(){
+          a.held=b.held=true; a.owner=b.owner=cur;
+          players[cur].pairs.push(a.pair);
+          addFound(a.pair,L,players[cur].name);
+          setNote(a.pair);
+          flipped=[]; lock=false; endTurn();
+        },1000);
+      } else {
+        say('Try again!','bad');
+        later(function(){ a.up=b.up=false; flipped=[]; lock=false; endTurn(); },1300);
+      }
+    }
+  }
+
+  function resolveWild(L,i){
+    var c=lanesData[L][i]; c.gone=true; c.up=false;
+    if(flipped.length){ lanesData[flipped[0].L][flipped[0].i].up=false; flipped=[]; }
+    var pl=players[cur];
+    if(c.wild==='extra'){
+      say('Extra Turn!<small>'+esc(pl.name)+' flips again · voltea otra vez</small>','wild');
+      lock=false; paint(); return;
+    }
+    if(pl.pairs.length){
+      var id=pl.pairs.pop();
+      lanesData.forEach(function(cards){
+        cards.forEach(function(x){ if(x.pair===id&&x.held){x.held=false;x.up=false;x.owner=-1;} });
+      });
+      lanes.forEach(function(lane){
+        Array.prototype.forEach.call(lane.el.querySelectorAll('.found li'),function(li){
+          if(li.querySelector('b') && li.querySelector('b').textContent===PAIRS[id].a) li.remove();
+        });
+      });
+      say('Lose a Pair!<small>'+esc(pl.name)+' returns “'+esc(PAIRS[id].a)+'” to the table · devuelve una pareja</small>','wild');
+    } else {
+      say('Lose a Pair!<small>'+esc(pl.name)+' has no pairs yet, so nothing is lost · aún no tiene parejas</small>','wild');
+    }
+    paint(); later(function(){lock=false; endTurn();},1500);
+  }
+
+  function newGame(){
+    timers.forEach(clearTimeout); timers=[];
+    var n0=(document.getElementById('n0').value.trim()||'Player 1');
+    var n1=(document.getElementById('n1').value.trim()||'Player 2');
+    players=[{name:n0,pairs:[]}];
+    if(nplayers===2) players.push({name:n1,pairs:[]});
+    lanesData=buildDeck(); cur=0; flipped=[]; lock=false; turns=1; over=false;
+    overEl.hidden=true; overEl.innerHTML='';
+    noteEl.innerHTML='<p class="idle">Make a match to see why the pronoun fits. / Haz una pareja para ver por qué encaja el pronombre.</p>';
+    build();
+    say(esc(players[0].name)+': flip two cards.','info');
+  }
+
+  function setPlayers(n){
+    nplayers=n;
+    p1btn.setAttribute('aria-pressed',String(n===1));
+    p2btn.setAttribute('aria-pressed',String(n===2));
+    n1wrap.style.display=n===2?'':'none';
+    newGame();
+  }
+  p1btn.addEventListener('click',function(){setPlayers(1);});
+  p2btn.addEventListener('click',function(){setPlayers(2);});
+  document.getElementById('newgame').addEventListener('click',newGame);
+
+  document.getElementById('pairs').innerHTML=PAIRS.map(function(p){
+    return '<tr><td class="sit">'+p.ctx+'</td><td>'+sentenceHTML(p,true)+'</td>'+
+           '<td><span class="pn '+p.type+'">'+esc(p.a)+'</span></td>'+
+           '<td><span class="ty">'+KIND[p.type]+'</span></td>'+
+           '<td class="why2">'+esc(p.en)+'<br><em>'+esc(p.es)+'</em></td></tr>';
+  }).join('');
+
+  window.__game={flip:function(L,i){flip(L,i);},get:function(){return {lanes:lanesData,players:players,cur:cur,lock:lock,over:over};},PAIRS:PAIRS};
+  setPlayers(2);
+})();
+</script>
+</body>
+</html>

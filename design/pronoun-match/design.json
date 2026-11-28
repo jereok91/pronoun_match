@@ -1,0 +1,27 @@
+{
+  "title": "Pronoun Match · direcciones de rediseño",
+  "brief": "Actividad pedagógica de pronombres en inglés (22 cartas, 10 parejas, 3 familias). El contenido es intocable: solo se rediseña UX/UI. Tres estrategias estructurales distintas, en HTML/CSS/JS sin frameworks.",
+  "artboards": [
+    {
+      "file": "01-field-notebook.html",
+      "title": "01 · Field notebook",
+      "tradeoff": "Editorial y de densidad alta: registro acumulado de explicaciones a la derecha. Pierde el brillo de arcade y exige pantalla ancha.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "02-split-flap-stage.html",
+      "title": "02 · Split-flap stage",
+      "tradeoff": "Máxima personalidad y foco: placas horizontales mecánicas y franja de explicación siempre visible. Peor para imprimir o proyectar con luz alta.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-situation-lanes.html",
+      "title": "03 · Situation lanes",
+      "tradeoff": "Enseña contexto y gramática a la vez con carriles por situación. Carriles de altura despareja y menos azar de tablero único.",
+      "width": 1440,
+      "height": 1050
+    }
+  ]
+}

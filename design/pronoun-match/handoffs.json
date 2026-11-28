@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-situation-lanes.html",
+  "handoffs": {
+    "03-situation-lanes.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-11-28T02:25:43.491Z",
+      "startedAt": "2026-11-28T02:26:19.191Z",
+      "implementedAt": "2026-11-28T02:35:37.703Z",
+      "note": "Shipped in index.html, style.css and script.js. Content byte-identical, tokens from design/system.md, 15/15 behavior checks, content-parity guard added, independent verifier pass with 3 defects fixed.",
+      "previewUrl": "http://127.0.0.1:4173/index.html"
+    }
+  }
+}

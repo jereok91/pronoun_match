@@ -1,0 +1,21 @@
+{
+  "arrangement": "row",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 0
+    },
+    "01-field-notebook.html": {
+      "x": 1520,
+      "y": 0
+    },
+    "02-split-flap-stage.html": {
+      "x": 3040,
+      "y": 0
+    },
+    "03-situation-lanes.html": {
+      "x": 4560,
+      "y": 0
+    }
+  }
+}
